@@ -1,8 +1,9 @@
 # local-ext 的生成物与本地环境，不入库
 
-# 插件 / 规则包（用 scripts 里的脚本重新生成）
+# 插件 / 规则包 / 扩展包（用 scripts 里的脚本重新生成）
 plugins/*.zip
 etf-watch/*.zip
+extensions/*.zip
 
 # 本地虚拟环境与缓存
 **/.venv/

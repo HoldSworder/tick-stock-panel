@@ -40,10 +40,20 @@ def parse_args() -> argparse.Namespace:
 
 
 def build_zip() -> Path:
+    """只打运行时文件（.py/.yaml）。
+
+    .md 虽然也在上游 SOURCE_SUFFIXES 里，但不该进包：同一版本号内容一变就装不上，
+    改 README 还得升版本。所以排除。
+    """
+    pack_suffixes = {".py", ".yaml", ".yml"}
     target = Path(tempfile.mkdtemp(prefix="tsp-ext-")) / "agent_bridge.zip"
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
         for path in sorted(EXT_DIR.rglob("*")):
-            if path.is_file() and "__pycache__" not in path.parts:
+            if (
+                path.is_file()
+                and path.suffix in pack_suffixes
+                and "__pycache__" not in path.parts
+            ):
                 archive.write(path, path.relative_to(EXT_DIR).as_posix())
     return target
 
