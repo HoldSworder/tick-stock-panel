@@ -68,6 +68,15 @@ def test_required_scope_mapping():
     assert f("POST", "/api/backtest/strategy/run") == "run:backtest"
     assert f("GET", "/api/paper/overview") == "paper:trade"
     assert f("POST", "/api/paper/orders") == "paper:trade"
+    assert f("GET", "/api/alerts") == "read:analysis"
+    # read:portfolio: 自选与批次只读 (盯盘 Agent 要知道"我持有什么")
+    assert f("GET", "/api/watchlist") == "read:portfolio"
+    assert f("GET", "/api/watchlist/groups") == "read:portfolio"
+    assert f("GET", "/api/lots") == "read:portfolio"
+    # 写入仍属管理面: 只开了 GET, 写操作必须仍是 None
+    assert f("POST", "/api/watchlist") is None
+    assert f("POST", "/api/lots") is None
+    assert f("DELETE", "/api/lots/lot_x") is None
     assert f("GET", "/api/settings/api-tokens") is None          # Token 管理本身不开放
     assert f("GET", "/api/monitor-rules") is None                # V1 最小面外
     # 前缀混淆不误伤: /api/paperback 不得命中 /api/paper
