@@ -49,11 +49,6 @@ _RULES: list[tuple[str, str, str]] = [
     ("GET", "/api/backtest/factor/columns", "read:analysis"),
     ("GET", "/api/regime", "read:analysis"),
     ("GET", "/api/alerts", "read:analysis"),
-    # read:portfolio — 用户自己的持仓面 (自选 + 批次), 只读。
-    # 与 read:analysis 分开: 盯盘 Agent 需要知道「我持有什么」才能给出建议,
-    # 但没必要因此拿到策略库/回测报告的读取权。写入仍走 UI 会话, 不对 Token 开放。
-    ("GET", "/api/watchlist", "read:portfolio"),
-    ("GET", "/api/lots", "read:portfolio"),
     # run:backtest — 触发计算任务
     ("POST", "/api/screener/run", "run:backtest"),
     ("POST", "/api/screener/run_preset", "run:backtest"),
