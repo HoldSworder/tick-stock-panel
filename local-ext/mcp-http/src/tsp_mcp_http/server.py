@@ -102,27 +102,37 @@ def get_market_overview(ctx: Context = None) -> str:
     return _call(ctx, "GET", "/api/overview/market")
 
 
-# ── 自选与持仓（read:portfolio）───────────────────────
+# ── 自选与持仓（read:ext，经 agent_bridge 投影表）──────
 
 
 @mcp.tool()
-def get_watchlist(ctx: Context = None) -> str:
-    """用户自选清单（含分组与备注）。盯盘/给出建议前先拿这个。"""
-    return _call(ctx, "GET", "/api/watchlist")
+def get_watchlist(limit: int = 2000, ctx: Context = None) -> str:
+    """用户自选清单（含分组与备注）。数据来自 local.agent_bridge 扩展同步的
+    ext_agent_watchlist 表，只需 read:ext 权限，不需要任何新增 scope。"""
+    return _call(ctx, "GET", "/api/ext-data/ext_agent_watchlist/rows", params={"limit": limit})
 
 
 @mcp.tool()
 def get_lots(ctx: Context = None) -> str:
-    """用户已登记的批次持仓：symbol/数量/成本价/止盈%/止损%。给持仓建议必读。"""
-    return _call(ctx, "GET", "/api/lots")
+    """用户已登记的批次持仓：symbol/数量/成本价/止盈%/止损%。
+    数据来自 ext_agent_lots 表（local.agent_bridge 扩展同步），只需 read:ext。"""
+    return _call(ctx, "GET", "/api/ext-data/ext_agent_lots/rows")
+
+
+@mcp.tool()
+def get_recent_signals(days: int = 30, ctx: Context = None) -> str:
+    """近期盯盘信号命中（ETF 盯盘规则在自选/持仓标的上的触发）。
+    数据来自 ext_agent_signals 表，只需 read:ext。"""
+    return _call(ctx, "GET", "/api/ext-data/ext_agent_signals/rows")
 
 
 @mcp.tool()
 def get_portfolio_overview(ctx: Context = None) -> str:
-    """一次拉齐自选 + 持仓（省一轮调用）。返回 JSON：{watchlist, lots}。"""
-    watchlist = _call(ctx, "GET", "/api/watchlist")
-    lots = _call(ctx, "GET", "/api/lots")
-    return f'{{"watchlist": {watchlist}, "lots": {lots}}}'
+    """一次拉齐自选 + 持仓 + 近期信号（省三轮调用）。返回 JSON。"""
+    watchlist = _call(ctx, "GET", "/api/ext-data/ext_agent_watchlist/rows", params={"limit": 2000})
+    lots = _call(ctx, "GET", "/api/ext-data/ext_agent_lots/rows")
+    signals = _call(ctx, "GET", "/api/ext-data/ext_agent_signals/rows")
+    return f'{{"watchlist": {watchlist}, "lots": {lots}, "signals": {signals}}}'
 
 
 # ── 分析（read:analysis）──────────────────────────────

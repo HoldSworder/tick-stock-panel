@@ -1,0 +1,32 @@
+format: tick-extension-package
+format_version: 1
+id: local.agent_bridge
+display_name: Agent 只读桥（自选/持仓/盯盘信号）
+version: 1.0.0
+extension_api_version: 1
+author: HoldSworder
+description: |
+  ## 做什么
+
+  把 TSP 里的「自选」「批次持仓」「ETF 盯盘信号」定时同步成三张扩展表，
+  让外部只读 Agent 用**已有的 read:ext scope** 就能读到，不需要新增任何 scope，
+  也不需要给 bot 发 paper:trade（那个读写合一）。
+
+  ## 为什么不用新 scope
+
+  上游开放网关的 scope 白名单写死在 api_gateway._RULES，扩展包无法注册新 scope
+  （扩展包自己注册的 /api/extensions/* 路由在 _RULES 里返回 None，Token 读不到）。
+  而 /api/ext-data/* 已有 read:ext 覆盖。所以走 ext-data 是**零核心补丁**的唯一路径。
+
+  ## 数据流向
+
+  自选/批次/信号（上游存储）
+        -> ExtCollector（本扩展，只读上游 + 调公开契约）
+  三张 ext-data 表
+        -> GET /api/ext-data/{id}/rows（read:ext）
+  Agent
+backend: backend.extension
+requires_app: '>=0.3.25'
+requires_python: '>=3.11'
+platforms: [any]
+requires: []

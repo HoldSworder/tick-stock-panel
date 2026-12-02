@@ -77,5 +77,5 @@ cat <<'EOF'
 下一步：
   1) 面板 → 设置 → 导入与备份 → 导入 local-ext/etf-watch/etf-watch-rules.zip
   2) 监控页按 local-ext/etf-watch 的模板建规则
-  3) 要用 MCP：先带上 read:portfolio 补丁重建镜像（见 local-ext/deploy/README.md）
+  3) 要用 MCP：起 local-ext/mcp-http 桥即可（零核心补丁，官方镜像直接跑）
 EOF

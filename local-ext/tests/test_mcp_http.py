@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""P0-3 验收：以真实 MCP HTTP 客户端身份调本地面板。
+"""P0-3 零补丁验收：以真实 MCP HTTP 客户端身份调本地面板。
 
 验证四件事：
 
 1. 握手能列出工具（工具清单是进程级的，不按 Token 裁剪）；
-2. 带 `read:portfolio` 的 Token 能读到自选和批次（这是新增的那档）；
-3. 同一张工具表，带**只有 read:market** 的 Token 调 `get_lots` 会拿到可读的 403，
-   而不会静默返回空数据——权限裁决在面板侧，不是桥自己藏工具；
-4. 不带 Authorization 头时报错信息能让用户自己修（指向面板在哪里发 Token）。
+2. 带 `read:ext` 的 Token 能读到自选、批次与盯盘信号
+   （数据来自 agent_bridge 扩展同步的 ext-data 投影表）；
+3. 不带 Authorization 头时报错信息能让用户自己修（指向面板发 Token 的位置）；
+4. 传入 `--market-token` 时，额外验证无 read:ext 的 Token 被拒。
 
-用法（需先起面板和桥）：
+用法（需先起面板和桥，并装好 agent_bridge 扩展）：
 
     uv --directory local-ext/mcp-http run --frozen python \\
         ../../local-ext/tests/test_mcp_http.py --url http://127.0.0.1:9123/mcp
@@ -29,7 +29,7 @@ from mcp.client.streamable_http import create_mcp_http_client, streamable_http_c
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="P0-3 MCP HTTP 验收")
     parser.add_argument("--url", default="http://127.0.0.1:9123/mcp")
-    parser.add_argument("--full-token", required=True, help="含 read:portfolio 的 Token")
+    parser.add_argument("--full-token", required=True, help="含 read:ext 的 Token")
     parser.add_argument("--market-token", default=None, help="只含 read:market 的 Token（用于负向验证）")
     return parser.parse_args()
 
@@ -79,17 +79,23 @@ async def main() -> int:
         print(f"  {mark} {want}")
         ok = ok and want in tools
 
-    print("[2/4] 用 read:portfolio 读自选与批次…")
+    print("[2/4] 用 read:ext 读自选与批次（经 ext-data 投影表）…")
     watchlist = await _call(args.url, args.full_token, "get_watchlist")
     lots = await _call(args.url, args.full_token, "get_lots")
     try:
-        wl_count = len(json.loads(watchlist).get("symbols", []))
-        lots_count = len(json.loads(lots).get("lots", []))
-    except json.JSONDecodeError:
-        print(f"  ✗ 返回不是 JSON: {watchlist[:200]}")
+        # ext-data 接口返回 {id, total, rows, ...}，不是领域端点那种顶层数组
+        wl = json.loads(watchlist)
+        lj = json.loads(lots)
+        wl_count = int(wl.get("total") or 0)
+        lots_count = int(lj.get("total") or 0)
+    except (json.JSONDecodeError, TypeError, ValueError):
+        print(f"  ✗ 返回不可解析: {watchlist[:200]}")
         return 1
-    print(f"  ✓ 自选 {wl_count} 只")
-    print(f"  ✓ 批次 {lots_count} 条")
+    print(f"  {'✓' if wl_count > 0 else '✗'} 自选 {wl_count} 只")
+    print(f"  {'✓' if lots_count > 0 else '✗'} 批次 {lots_count} 条")
+    if lots_count:
+        sample = lj["rows"][0]
+        print(f"    样例: {sample.get('symbol')} qty={sample.get('qty')} cost={sample.get('cost_price')}")
     ok = ok and wl_count > 0 and lots_count > 0
 
     if args.market_token:
