@@ -1,0 +1,18 @@
+[project]
+name = "tsp-mcp-http"
+version = "0.1.0"
+description = "TSP 面板的 HTTP MCP 桥：请求级 Token 透传，不存 Token"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "mcp>=2.0",
+    "httpx>=0.27",
+    "uvicorn>=0.30",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/tsp_mcp_http"]

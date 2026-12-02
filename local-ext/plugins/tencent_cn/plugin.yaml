@@ -1,0 +1,30 @@
+name: tencent_cn
+version: 1.0.0
+plugin_api_version: 1
+display_name: 腾讯行情（A股/ETF）
+author: HoldSworder
+runtime: none
+entry: provider:TencentProvider
+check: provider:availability
+requires_app: '>=0.4.3'
+requires_python: '>=3.11'
+platforms: [any]
+requires: []
+datasets: [adj_factor, realtime]
+description: |
+  ## 接入说明
+  腾讯行情，**无需 API Key**，纯 HTTP，零第三方依赖。
+
+  - **除权因子**：腾讯不提供事件表，本插件用原始价与前复权价的**阶梓跑段**推导
+    单事件比值，个股与 ETF 都覆盖。已用 159516（两次 1:2 拆分）与 510300
+    （两次分红）回归验证。
+  - **实时行情**：`qt.gtimg.cn` 快照，支持个股、ETF、指数。腾讯没有「一次拉全市场」
+    的稳定公开端点，所以全市场轮询走空返回，由自选/详情/监控的按码补拉完成取数。
+
+  不声明 `daily`：TickFlow 免费档日K可用，本插件只补免费档缺的复权因子与实时行情。
+usage_notes:
+  - "除权因子单标的需 2 次日K请求（原始价 + 前复权），带 6 小时进程内缓存"
+  - "实时行情按码分块补拉，每块 300 个代码"
+  - "腾讯价格 3 位小数，低价 ETF 的拆分与分红检测有 0.5% 档位分辨率下限"
+homepage: "https://gu.qq.com/"
+homepage_label: "腾讯证券"
